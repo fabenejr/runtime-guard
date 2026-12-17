@@ -1,0 +1,30 @@
+{
+  "name": "@fabenejr/runtime-guard",
+  "version": "0.2.0",
+  "description": "Audit Node.js, Python, Go and Java runtimes and migrate global tools with NVM for Windows",
+  "main": "lib/index.js",
+  "bin": {
+    "guard": "bin/guard.js"
+  },
+  "files": [
+    "bin",
+    "lib"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "semver": "7.8.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fabenejr/runtime-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fabenejr/runtime-guard/issues"
+  }
+}
