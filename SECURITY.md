@@ -1,7 +1,7 @@
-# Segurança
+# Security policy
 
-A linha 0.2.x recebe correções. Para relatar uma vulnerabilidade, use o [canal privado do GitHub](https://github.com/fabenejr/runtime-guard/security/advisories/new). Inclua versão, plataforma, impacto e uma reprodução mínima com dados fictícios. Evite publicar detalhes sensíveis em issues.
+The 0.2.x series receives fixes. Use [private vulnerability reporting](https://github.com/fabenejr/runtime-guard/security/advisories/new) to share the affected version, platform, impact and a minimal reproduction using synthetic data. Keep sensitive details out of public issues.
 
-A atualização do Node é experimental. Os testes automatizados simulam a troca pelo NVM. Valide em ambiente descartável antes de ativar o monitor com escrita. Mantenha o diretório de estado sob controle do usuário e revise globals.json antes de sincronizar. O inventário de globais não registra a origem dos pacotes. Não sincronize snapshots de pacotes privados.
+Node updates are experimental. Automated tests simulate NVM activation. Test the update path in a disposable environment before enabling unattended changes. Protect the state directory and inspect globals.json before syncing. Snapshots do not track package provenance. Never migrate private packages through the public registry.
 
-O diagnóstico de runtimes consulta os executáveis do PATH. Não rode a CLI como administrador ou em pastas com ferramentas não confiáveis. Não compartilhe relatórios sem revisar nomes de pacotes e caminhos locais.
+Run the CLI as a regular user with trusted executables on PATH. Review reports for private package names and local paths before sharing.

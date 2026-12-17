@@ -4,15 +4,15 @@ const { createGuard, runtimes } = require('../lib');
 const { setTimeout: delay } = require('node:timers/promises');
 const help = [
   'Runtime Guard | Node.js, Python, Go, Java',
-  'guard runtimes                       Conferir Python, Go e Java no PATH',
-  'guard doctor [--patch-only] [--json]   Auditar instalações',
-  'guard globals snapshot [--force]       Salvar lista de ferramentas',
-  'guard globals sync [X.Y.Z]             Instalar ferramentas ausentes',
-  'guard update [--patch-only]            Atualizar o padrão e migrar globais',
-  'guard rollback                         Voltar ao padrão anterior',
-  'guard projects [pasta ...]             Conferir .nvmrc',
-  'guard watch [--apply] [--patch-only]   Conferir agora e a cada 24 h até Ctrl+C',
-  'Use --json para saída estruturada.',
+  'guard runtimes                         Inspect Python, Go and Java on PATH',
+  'guard doctor [--patch-only] [--json]   Audit Node installations',
+  'guard globals snapshot [--force]       Save global tool versions',
+  'guard globals sync [X.Y.Z]             Install missing tools',
+  'guard update [--patch-only]            Update default Node and migrate global tools',
+  'guard rollback                         Restore the previous default',
+  'guard projects [folder ...]            Inspect .nvmrc files',
+  'guard watch [--apply] [--patch-only]   Check now and every 24 hours until Ctrl+C',
+  'Use --json for structured output.',
 ].join('\n');
 function print(data, json) {
   if (json || !Array.isArray(data)) return console.log(JSON.stringify(data, null, json ? 0 : 2));
@@ -30,14 +30,14 @@ function print(data, json) {
     if (item.globals)
       console.log(
         '  npm ' +
-          (item.npm ? 'presente' : 'AUSENTE') +
+          (item.npm ? 'present' : 'MISSING') +
           ' | ' +
           Object.entries(item.globals)
             .map((p) => p.join('@'))
             .join(', '),
       );
     if (item.security?.length)
-      console.log('  Lançamentos de segurança pendentes: ' + item.security.join(', '));
+      console.log('  Pending security releases: ' + item.security.join(', '));
     for (const i of item.issues || []) console.log('  ' + i.cve + ' (' + i.severity + ')');
   }
 }

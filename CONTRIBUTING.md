@@ -1,7 +1,21 @@
-# Como contribuir
+# Contributing to Runtime Guard
 
-Use Node.js 22 ou superior. A partir da raiz, instale as dependências com `npm ci --ignore-scripts` e execute `npm test`. Os testes usam dados locais e um adaptador simulado para as trocas de Node.
+Use English for branch names, commit messages, pull requests, issues, documentation, tests and user-facing messages. Keep personal paths, credentials and private package names out of reports.
 
-Para corrigir um erro, inclua um teste que reproduza o problema. Para incluir um runtime, documente a origem dos dados, a regra de comparação de versões e o comportamento quando o executável ou o serviço estiver indisponível. Mantenha consultas em modo de leitura por padrão e execute binários sem shell.
+## Branches and commits
 
-No pull request, descreva o cenário, os comandos testados e os sistemas operacionais usados. Remova caminhos pessoais, nomes de pacotes privados e credenciais dos exemplos. Para relatos sensíveis, siga [SECURITY.md](SECURITY.md).
+Start from the latest main. Use a short, lowercase branch name with a type prefix and hyphenated English words, such as `feat/python-support`, `fix/rollback-check` or `docs/windows-setup`.
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commit subjects and pull request titles. Write an imperative description. Choose feat, fix, docs, refactor, test, perf, build, ci, chore, style or revert. A scope is optional. Mark breaking changes with an exclamation point before the colon.
+
+- `feat(cli): show runtime support dates`
+- `fix(nvm): restore the previous default after a failed switch`
+- `docs: explain the global package snapshot`
+
+The pull request workflow checks branch and title structure. Reviewers check English usage and commit messages. Keep the PR focused and describe the behavior, verification and limitations. Use a conventional subject for the final squash commit.
+
+## Local checks
+
+Run `npm ci --ignore-scripts`, `npm test` and `npm pack --ignore-scripts --dry-run`. Tests use offline fixtures and a simulated NVM adapter. Add a regression test for each fix. For a new runtime, document the source, comparison rules and behavior when a binary or service is unavailable. Keep diagnostics read-only by default.
+
+Follow [SECURITY.md](SECURITY.md) for sensitive reports.

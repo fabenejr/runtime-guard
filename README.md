@@ -1,18 +1,18 @@
 # Runtime Guard
 
-Audite as versões de Node.js, Python, Go e Java no terminal. No NVM para Windows, atualize o Node preservando as versões das ferramentas globais e mantenha a instalação anterior disponível para voltar atrás.
+Check developer runtimes for overdue patches. On Windows, move the default Node.js installation to a newer release while keeping your global tools at their pinned versions.
 
-[Licença MIT](LICENSE) · [Como contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md)
+[MIT license](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-| Ambiente | Diagnóstico | Alterações |
+| Runtime | Checks | Changes |
 | --- | --- | --- |
-| Node.js com NVM Windows 2.x em modo shim | Instalações, CVEs conhecidas, suporte e lançamentos de segurança | Patch ou minor, migração de globais e reversão |
-| Python e Go | Versão no PATH, suporte e patch da mesma linha | Apenas leitura |
-| Java | Versão no PATH e comparação para Eclipse Temurin moderno | Apenas leitura |
+| Node.js with NVM for Windows 2.x | Installed versions, support dates, Windows advisories, security releases and global tools | Patch or minor updates, global tool migration and rollback |
+| Python and Go | Version on PATH, support status and patches within the same minor | Read only |
+| Java | Version on PATH and release comparison for modern Eclipse Temurin | Read only |
 
-## Comece com uma consulta
+## Quick start
 
-Requer Node.js 22 ou superior e npm. O comando runtimes funciona sem NVM. Para gerenciar o Node, use a instalação padrão do NVM em `%LOCALAPPDATA%\Author Software\nvm`.
+Use Node.js 22 or newer and npm. The runtime inventory works independently of NVM.
 
 ```sh
 git clone https://github.com/fabenejr/runtime-guard.git
@@ -21,11 +21,11 @@ npm ci --ignore-scripts
 node bin/guard.js runtimes
 ```
 
-O comando executa os binários de versão do PATH. Use apenas em um ambiente com executáveis confiáveis. A consulta usa a [API do endoflife.date](https://endoflife.date/) por produto e compara as versões localmente. Seleciona python3 antes de python e ignora aliases WindowsApps. A análise de Java ignora diferenças exclusivas de build. Os dados podem demorar a refletir novos lançamentos. Confirme a disponibilidade do pacote para sua distribuição antes de atualizar manualmente.
+The command runs version probes for trusted binaries on PATH. It prefers python3 over python and skips WindowsApps aliases. It requests product data from [endoflife.date](https://endoflife.date/) and compares versions locally. Java comparisons ignore build-only differences. Check your distribution for patch availability.
 
-## Primeiro uso no PowerShell
+## Migrate Node.js on Windows
 
-Na pasta do código, use `npm ci --ignore-scripts` caso ainda não tenha as dependências. O lançador fica fora das instalações gerenciadas pelo NVM, então continua disponível depois de mudar de versão.
+Use NVM for Windows 2.x in shim mode under `%LOCALAPPDATA%\Author Software\nvm`. The launcher stays in this checkout so it remains available across Node upgrades. From PowerShell, inspect the current installations and capture your tools.
 
 ```powershell
 .\guard.cmd doctor
@@ -33,48 +33,39 @@ Na pasta do código, use `npm ci --ignore-scripts` caso ainda não tenha as depe
 .\guard.cmd doctor --patch-only
 ```
 
-Confira `$HOME\.node-guard\globals.json` antes de usar `.\guard.cmd update`. O snapshot salva os nomes e versões exatas das ferramentas globais do padrão. Use apenas com pacotes de procedência conhecida. A sincronização consulta o npm público. Não use pacotes privados, locais ou internos nesta versão. Links locais e conflitos bloqueiam a operação. npm, Corepack e o próprio Guard ficam fora da lista.
+Review `$HOME\.node-guard\globals.json` before running `.\guard.cmd update`. Only migrate trusted public npm packages. A snapshot records exact package names and versions but cannot verify their origin. Private or internal package names could resolve to unrelated packages on the public registry. The snapshot excludes npm, Corepack and Runtime Guard itself.
 
-## Comandos
-
-| Comando após .\guard.cmd | Efeito |
+| Command after `.\guard.cmd` | Behavior |
 | --- | --- |
-| doctor [--json] | Consulta versões instaladas, npm, globais, fim de suporte, avisos e lançamentos de segurança. |
-| globals snapshot [--force] | Grava a lista. Para substituir uma existente, use --force. |
-| globals sync [X.Y.Z] | Instala os globais faltantes na versão indicada ou na padrão. Preserva extras. |
-| update [--patch-only] | Atualiza apenas o padrão, dentro da major, para a última LTS estável compatível. Com --patch-only preserva a minor e pode deixar correções pendentes. |
-| rollback | Retorna ao padrão anterior da última troca bem-sucedida se o destino ainda for o padrão. |
-| projects . ..\outro | Lê o .nvmrc de cada pasta informada. Versões exatas são avaliadas. Aliases exigem revisão. |
-| watch [--apply] [--patch-only] | Consulta imediatamente e a cada 24 h enquanto o processo estiver aberto. Somente --apply autoriza atualizações. Ctrl+C encerra o monitor. |
+| `doctor [--json]` | Inspect every managed version. The npm check looks for its CLI file. |
+| `globals snapshot [--force]` | Capture the default installation's global tools. Use --force to replace a snapshot. |
+| `globals sync [X.Y.Z]` | Install missing tools on the selected version or the default. Keep extras and stop on version conflicts. |
+| `update [--patch-only]` | Move the default to an eligible stable LTS release within its major. Restricting updates to patches can leave security fixes pending. |
+| `rollback` | Restore the previous default if the last successful update is still active. |
+| `projects . ../app` | Check exact .nvmrc pins in the supplied directories. Review aliases manually. |
+| `watch [--apply] [--patch-only]` | Check Node immediately and every 24 hours while running. Pass --apply to allow changes. Stop with Ctrl+C. |
 
-Não execute outras trocas de NVM em paralelo. O Guard serializa as próprias alterações com um arquivo guard.lock na pasta de estado. Se uma interrupção deixar esse arquivo, confirme que não há execução em curso antes de removê-lo. Interrompa o monitor antes de reverter uma atualização. Processos já iniciados continuam com o Node antigo.
+Stop the monitor before rolling back. Avoid concurrent NVM switches. If a crash leaves a guard.lock file in the state directory, verify that no operation is running before removing it. Restart existing Node processes to pick up a new runtime.
 
-## Instalar o pacote local em outro projeto
+## Library
 
-```powershell
-npm install --ignore-scripts .\fabenejr-runtime-guard-0.2.0.tgz
-.\node_modules\.bin\guard.cmd doctor
-```
-
-Gere o arquivo com `npm pack --ignore-scripts` na raiz do repositório. Use o caminho real do arquivo tgz no comando. Evite instalar globalmente dentro de uma versão gerenciada, pois outra versão pode não encontrar a CLI.
-
-## API
+Run `npm pack --ignore-scripts` in the checkout and install the resulting archive in a separate project with `npm install --ignore-scripts /path/to/fabenejr-runtime-guard-0.2.0.tgz`.
 
 ```js
-const { createGuard, plan, loadData } = require('@fabenejr/runtime-guard');
+const { createGuard, runtimes, loadData, plan } = require('@fabenejr/runtime-guard');
 
 async function inspect() {
-  const guard = createGuard();
-  const report = await guard.doctor();
+  const tools = await runtimes();
+  const report = await createGuard().doctor();
   const decision = plan('24.22.2', await loadData(), { patchOnly: true });
-  return { report, decision };
+  return { tools, report, decision };
 }
 ```
 
-A função assíncrona `runtimes()` retorna as consultas a Python, Go e Java. createGuard aceita a opção home para usar outra pasta de estado. Os métodos assíncronos são doctor(options), snapshot({ force }), sync(version), projects(paths), update(options) e rollback(). doctor e update aceitam patchOnly. plan retorna version, status, issues, security e, quando há atualização elegível, target. Execute npm test no código-fonte para rodar os testes offline.
+Pass `{ home }` to createGuard to choose a state directory. Its async methods are doctor(options), snapshot({ force }), sync(version), projects(paths), update(options) and rollback(). Both doctor and update accept patchOnly. The plan function returns version, status, issues, security and an optional target. Display messages may change between releases.
 
-## Limites de segurança do Node.js
+## Security limits
 
-O Guard compara o [índice de lançamentos](https://nodejs.org/dist/index.json), o [calendário](https://github.com/nodejs/Release/blob/main/schedule.json) e os [avisos do Security WG](https://github.com/nodejs/security-wg/blob/main/vuln/core/index.json). A base de CVEs pode atrasar. A análise cobre o runtime, sem auditar dependências dos projetos ou globais. O modo doctor apenas verifica a presença do arquivo principal do npm.
+Node checks use the [release index](https://nodejs.org/dist/index.json), [support schedule](https://github.com/nodejs/Release/blob/main/schedule.json) and [Security Working Group advisories](https://github.com/nodejs/security-wg/blob/main/vuln/core/index.json). Advisories can lag behind releases. The checks cover the runtime only. Audit project dependencies and global packages separately.
 
-Na atualização, o NVM instala a versão e o Guard confere o SHA-256 de node.exe contra a lista oficial por HTTPS antes de executar o novo binário. Isso não autentica o pacote inteiro ou sua assinatura. A sincronização usa --ignore-scripts, confere lançadores e testa o TypeScript quando presente. Dependências transitivas podem variar e algumas ferramentas podem exigir scripts ou configuração manual. Se a ativação falhar, o Guard tenta restaurar o padrão. Instalações parciais podem permanecer. Nenhuma versão é excluída.
+Updates are experimental. NVM installs the target. Runtime Guard checks node.exe against the official SHA-256 list over HTTPS before running its own verification commands. This check covers only the executable and does not verify an independent signature. Global installation disables lifecycle scripts. Transitive dependencies can vary and some tools may need manual setup. The guard checks launchers and runs TypeScript when present. If activation fails, it attempts to restore the prior default. Partial installations may remain.
