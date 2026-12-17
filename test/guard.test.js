@@ -22,12 +22,12 @@ function data() {
 const from = '24.9.1',
   to = '24.10.0';
 const opts = { today: '2026-12-17' };
-test('minor, patch e exclusão de major e beta', () => {
+test('selects minor and patch updates and excludes majors and betas', () => {
   assert.equal(plan(from, data(), opts).target, to);
   assert.equal(plan(from, data(), { ...opts, patchOnly: true }).target, '24.9.2');
   assert.equal(plan(to, data(), opts).target, undefined);
 });
-test('fim de suporte, ausência de LTS e avisos para Windows', () => {
+test('blocks unsupported releases, non-LTS targets and Windows advisories', () => {
   const d = data();
   assert.equal(plan(from, d, { today: '2031-01-01' }).target, undefined);
   d.releases[2].lts = false;
@@ -38,7 +38,7 @@ test('fim de suporte, ausência de LTS e avisos para Windows', () => {
   d.advisories[0].affectedEnvironments = ['linux'];
   assert.equal(plan(from, d, opts).target, to);
 });
-test('pacotes fixos, conflitos e argumentos inválidos', () => {
+test('checks pinned packages, conflicts and invalid arguments', () => {
   const found = new Map([['typescript', { version: '6.0.3' }]]);
   assert.deepEqual(pending({ typescript: '6.0.3', '@org/pkg': '1.0.0' }, found), [
     '@org/pkg@1.0.0',
@@ -79,17 +79,17 @@ function setup(t) {
   };
   return { home, calls, adapter, g: createGuard({ home, adapter, fetchData: data }) };
 }
-test('snapshot, migração e rollback', async (t) => {
+test('snapshots, migrates and rolls back', async (t) => {
   const { g, calls, adapter } = setup(t);
   await assert.rejects(g.update(opts), /snapshot/);
   await g.snapshot();
-  await assert.rejects(g.snapshot(), /existente/);
+  await assert.rejects(g.snapshot(), /already exists/);
   await g.update(opts);
   assert.deepEqual(calls, ['install', 'verify', 'sync', to]);
   await g.rollback();
   assert.equal(adapter.current(), from);
 });
-test('falha na verificação evita ativação', async (t) => {
+test('failed verification prevents activation', async (t) => {
   const { g, adapter } = setup(t);
   await g.snapshot();
   adapter.verify = () => {
@@ -98,7 +98,7 @@ test('falha na verificação evita ativação', async (t) => {
   await assert.rejects(g.update(opts), /hash/);
   assert.equal(adapter.current(), from);
 });
-test('falha no shim restaura a origem', async (t) => {
+test('shim failure restores the previous default', async (t) => {
   const { g, adapter } = setup(t);
   await g.snapshot();
   const activate = adapter.activate;
@@ -109,7 +109,7 @@ test('falha no shim restaura a origem', async (t) => {
   await assert.rejects(g.update(opts), /shim/);
   assert.equal(adapter.current(), from);
 });
-test('leitura de .nvmrc sem executar o projeto', async (t) => {
+test('reads .nvmrc without running project code', async (t) => {
   const { g, home } = setup(t);
   fs.writeFileSync(path.join(home, '.nvmrc'), 'v24.9.1\n');
   assert.equal((await g.projects([home]))[0].version, from);
