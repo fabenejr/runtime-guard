@@ -1,12 +1,15 @@
 name: tests
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
   test:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
         node: [22, 24, 26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 8
@@ -21,3 +24,49 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm pack --ignore-scripts --dry-run
+  migration:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - if: runner.os != 'Windows'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: nvm-sh/nvm
+          ref: 2c3c81460220c3164d991cfcd68f130dc85e25e2
+          path: nvm-fixture
+          persist-credentials: false
+      - if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export NVM_DIR="$PWD/nvm-fixture"
+          . "$NVM_DIR/nvm.sh" --no-use
+          nvm install -b 24.23.0
+          nvm alias default 24.23.0
+          node integration/migration.js
+          nvm use default
+          test "$(node -v)" = v24.23.0
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'nvm-setup.exe'
+          Invoke-WebRequest https://github.com/nvm-windows/nvm/releases/download/v2.0.1/nvm-2.0.1-x64-setup.exe -OutFile $installer
+          if ((Get-FileHash $installer).Hash -ne '2ba6ab6290fdc7d1e608e76c97577ca6e1df772b2d59ab8ebc01e10788de8e57') { throw 'Installer hash mismatch' }
+          $setup = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          $nvm = Join-Path $env:LOCALAPPDATA 'Author Software\nvm\nvm.exe'
+          & $nvm install version 24.23.0 --no-cache
+          & $nvm use version 24.23.0 --no-install
+          & $nvm default
+          node integration/migration.js

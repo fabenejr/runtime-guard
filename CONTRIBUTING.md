@@ -16,6 +16,6 @@ The pull request workflow checks branch and title structure. Reviewers check Eng
 
 ## Local checks
 
-Run `npm ci --ignore-scripts`, `npm test` and `npm pack --ignore-scripts --dry-run`. Tests use offline fixtures and a simulated NVM adapter. Add a regression test for each fix. For a new runtime, document the source, comparison rules and behavior when a binary or service is unavailable. Keep diagnostics read-only by default.
+Run `npm ci --ignore-scripts`, `npm test` and `npm pack --ignore-scripts --dry-run`. Unit tests use offline fixtures and a simulated NVM adapter. CI runs real migrations separately on disposable GitHub-hosted runners. Add a regression test for each fix. For a new runtime, document the source, comparison rules and behavior when a binary or service is unavailable. Keep diagnostics read-only by default.
 
 Follow [SECURITY.md](SECURITY.md) for sensitive reports.

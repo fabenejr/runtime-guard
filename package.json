@@ -1,14 +1,15 @@
 {
   "name": "@fabenejr/runtime-guard",
-  "version": "0.2.0",
-  "description": "Audit Node.js, Python, Go and Java runtimes and migrate global tools with NVM for Windows",
+  "version": "0.3.0",
+  "description": "Check runtime support and security releases, migrate global tools and roll back Node upgrades on Windows, macOS and Linux.",
   "main": "lib/index.js",
   "bin": {
     "guard": "bin/guard.js"
   },
   "files": [
     "bin",
-    "lib"
+    "lib",
+    "docs"
   ],
   "scripts": {
     "test": "node --test"
