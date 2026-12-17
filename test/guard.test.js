@@ -5,14 +5,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { plan, createGuard } = require('..');
-const { pending } = require('../lib/windows');
+const { pending } = require('../lib/common');
 function data() {
   return {
     schedule: { v24: { end: '2030-01-01' } },
     advisories: [],
     releases: ['v26.1.0', 'v24.12.0-beta.0', 'v24.10.0', 'v24.9.2'].map((version) => ({
       version,
-      files: ['win-' + process.arch + '-zip'],
+      files: [
+        'win-' + process.arch + '-zip',
+        'linux-' + process.arch,
+        'osx-' + process.arch + '-tar',
+      ],
       date: '2026-01-01',
       security: true,
       lts: true,
@@ -27,15 +31,19 @@ test('selects minor and patch updates and excludes majors and betas', () => {
   assert.equal(plan(from, data(), { ...opts, patchOnly: true }).target, '24.9.2');
   assert.equal(plan(to, data(), opts).target, undefined);
 });
-test('blocks unsupported releases, non-LTS targets and Windows advisories', () => {
+test('blocks unsupported releases, non-LTS targets and host advisories', () => {
   const d = data();
   assert.equal(plan(from, d, { today: '2031-01-01' }).target, undefined);
   d.releases[2].lts = false;
   assert.equal(plan(from, d, opts).target, undefined);
   d.releases[2].lts = true;
-  d.advisories.push({ vulnerable: '24.x', patched: '^24.11.0', affectedEnvironments: ['win32'] });
+  d.advisories.push({
+    vulnerable: '24.x',
+    patched: '^24.11.0',
+    affectedEnvironments: [process.platform],
+  });
   assert.equal(plan(from, d, opts).target, undefined);
-  d.advisories[0].affectedEnvironments = ['linux'];
+  d.advisories[0].affectedEnvironments = ['aix'];
   assert.equal(plan(from, d, opts).target, to);
 });
 test('checks pinned packages, conflicts and invalid arguments', () => {
