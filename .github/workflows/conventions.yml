@@ -1,0 +1,27 @@
+name: contribution conventions
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: {}
+jobs:
+  naming:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check branch and pull request title
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='(feat|fix|docs|refactor|test|perf|build|ci|chore|style|revert)'
+          branch_pattern="^${types}/[a-z0-9]+(-[a-z0-9]+)*$"
+          title_pattern="^${types}(\\([a-z0-9._-]+\\))?!?: [^[:space:]].*$"
+          if [[ ! "$BRANCH" =~ $branch_pattern ]]; then
+            echo "::error::Use a branch name such as feat/python-support"
+            exit 1
+          fi
+          if [[ ! "$TITLE" =~ $title_pattern ]]; then
+            echo "::error::Use a title such as feat(cli): show support dates"
+            exit 1
+          fi
