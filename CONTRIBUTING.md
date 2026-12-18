@@ -19,3 +19,11 @@ The pull request workflow checks branch and title structure. Reviewers check Eng
 Run `npm ci --ignore-scripts`, `npm test` and `npm pack --ignore-scripts --dry-run`. Unit tests use offline fixtures and a simulated NVM adapter. CI runs real migrations separately on disposable GitHub-hosted runners. Add a regression test for each fix. For a new runtime, document the source, comparison rules and behavior when a binary or service is unavailable. Keep diagnostics read-only by default.
 
 Follow [SECURITY.md](SECURITY.md) for sensitive reports.
+
+## Merging into main
+
+Open a pull request from a short-lived branch. Keep it up to date with main and resolve every review thread. GitHub requires the naming check, nine Node and OS combinations, and the three migration checks. The test matrix installs the packed CLI outside the checkout. Reference GitHub Actions by full commit SHA.
+
+The repository uses squash merges with the pull request title as the commit subject. GitHub deletes the merged source branch. Direct pushes, force pushes and deletion of main are blocked. The sole maintainer can merge after checks pass without a second reviewer. CODEOWNERS requests maintainer review for contributions from other authors.
+
+Use two spaces, UTF-8 and LF for source files. The repository includes EditorConfig and Prettier settings. Keep CLI suggestions consistent with the commands in the README and test both plain and JSON output.

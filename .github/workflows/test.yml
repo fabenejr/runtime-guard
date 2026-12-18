@@ -23,7 +23,16 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm test
-      - run: npm pack --ignore-scripts --dry-run
+      - name: Install the packed CLI outside the checkout
+        shell: bash
+        run: |
+          archive=$(npm pack --ignore-scripts --silent)
+          temp=$(mktemp -d)
+          cp "$archive" "$temp/"
+          cd "$temp"
+          npm install --ignore-scripts --no-audit --no-fund "./$archive"
+          npm exec --offline -- guard help
+          npm exec --offline -- guard -v
   migration:
     strategy:
       fail-fast: false
