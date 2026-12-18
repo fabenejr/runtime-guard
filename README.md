@@ -163,7 +163,7 @@ On Unix, Runtime Guard reads `NVM_DIR` or `~/.nvm`. It preserves floating aliase
 
 ## Use in CI
 
-Check specific project pins from the Runtime Guard checkout. Each directory must contain a `.nvmrc`. The command reads these files without executing project code.
+Pass project paths relative to your working directory. Each directory must contain a `.nvmrc`. The command reads these files without executing project code.
 
 ```sh
 guard projects ../api ../worker --fail-on-risk --json
@@ -179,7 +179,7 @@ Use `doctor --fail-on-risk` for all managed Node installations, including older 
 
 ## More workflows
 
-| Command after `node bin/guard.js` | Purpose |
+| Command after `guard` | Purpose |
 | --- | --- |
 | `audit --json` | Export a combined inventory for local reporting. |
 | `runtimes` | Check Python, Go and Java only. |
