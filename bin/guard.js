@@ -2,76 +2,56 @@
 'use strict';
 const { createGuard, runtimes } = require('../lib');
 const { setTimeout: delay } = require('node:timers/promises');
-const help = [
-  'Runtime Guard | Node.js, Python, Go, Java',
-  'guard audit [--json]                   Check all four runtimes',
-  'guard runtimes                         Inspect Python, Go and Java on PATH',
-  'guard doctor [--patch-only] [--json]   Audit Node installations',
-  'guard globals snapshot [--force]       Save global tool versions',
-  'guard globals sync [X.Y.Z]             Install missing tools',
-  'guard update [--patch-only]            Update default Node and migrate global tools',
-  'guard rollback                         Restore the previous default',
-  'guard projects [folder ...]            Inspect .nvmrc files',
-  'guard watch [--apply] [--patch-only]   Check now and every 24 hours until Ctrl+C',
-  'Use --json for structured output. Add --fail-on-risk to audit, doctor or projects for CI.',
-].join('\n');
-function print(data, json) {
-  if (json || !Array.isArray(data)) return console.log(JSON.stringify(data, null, json ? 0 : 2));
-  const manager = data.find((item) => item.manager)?.manager;
-  if (manager)
-    console.log(
-      'Node.js | ' +
-        manager +
-        (manager === 'standalone'
-          ? ' (read only)'
-          : data.some((i) => i.active)
-            ? ' | * default'
-            : ' | no exact default'),
-    );
-  for (const item of data) {
-    console.log(
-      (item.active ? '* ' : '  ') +
-        [item.location || item.runtime, item.version].filter(Boolean).join(' ') +
-        ' | ' +
-        item.status +
-        (item.target ? ' -> ' + item.target : ''),
-    );
-    if (item.globals) {
-      const tools = Object.entries(item.globals)
-        .map((p) => p.join('@'))
-        .join(', ');
-      console.log('  npm ' + (item.npm ? 'present' : 'MISSING') + (tools ? ' | ' + tools : ''));
-    }
-    if (item.security?.length)
-      console.log('  Pending security releases: ' + item.security.join(', '));
-    for (const i of item.issues || []) console.log('  ' + i.cve + ' (' + i.severity + ')');
-  }
+const { screen, clean } = require('../lib/terminal');
+function colorEnabled(args) {
+  if (
+    args.includes('--no-color') ||
+    process.env.NO_COLOR !== undefined ||
+    process.env.TERM === 'dumb'
+  )
+    return false;
+  return !!process.stdout.isTTY || (!!process.env.FORCE_COLOR && process.env.FORCE_COLOR !== '0');
 }
 async function main(args) {
-  if (args[0] === '--help' || args[0] === '-h') return console.log(help);
+  const view = () =>
+    screen({
+      color: colorEnabled(args),
+      width: process.stdout.columns || 84,
+      hasSnapshot: require('node:fs').existsSync(
+        require('node:path').join(require('node:os').homedir(), '.node-guard', 'globals.json'),
+      ),
+    });
+  const help = view().help();
+  if (args.includes('--help') || args.includes('-h')) return console.log(help);
   if (args[0] === '--version') return console.log(require('../package.json').version);
   const guard = createGuard();
-  const flags = args.filter((a) => a.startsWith('-'));
+  const flags = args.filter((a) => a.startsWith('-') && a !== '--no-color');
   const [cmd = 'doctor', ...rest] = args.filter((a) => !a.startsWith('-'));
-  const options = { patchOnly: flags.includes('--patch-only') };
+  const options = {
+    patchOnly: flags.includes('--patch-only'),
+    dryRun: flags.includes('--dry-run'),
+  };
   const json = flags.includes('--json');
+  function print(data, command = cmd) {
+    console.log(json ? JSON.stringify(data) : view().render(command, data, flags));
+  }
   function check(count, ...allowed) {
     if (rest.length > count || flags.some((f) => f !== '--json' && !allowed.includes(f)))
-      throw Error(help);
+      throw Error('Invalid arguments. Run guard --help for usage.');
   }
   let result;
   switch (cmd) {
     case 'runtimes':
-      check(0);
+      check(0, '--details');
       result = await runtimes();
       break;
     case 'audit':
     case 'doctor':
-      check(0, '--patch-only', '--fail-on-risk');
+      check(0, '--patch-only', '--fail-on-risk', '--details');
       result = await guard[cmd](options);
       break;
     case 'update':
-      check(0, '--patch-only');
+      check(0, '--patch-only', '--dry-run');
       result = await guard.update(options);
       break;
     case 'rollback':
@@ -82,36 +62,37 @@ async function main(args) {
       if (rest[0] === 'snapshot') {
         check(1, '--force');
         result = await guard.snapshot({ force: flags.includes('--force') });
+      } else if (rest[0] === 'diff') {
+        check(2);
+        result = await guard.diff(rest[1]);
       } else if (rest[0] === 'sync') {
         check(2);
         result = await guard.sync(rest[1]);
-      } else throw Error(help);
+      } else throw Error('Invalid arguments. Run guard --help for usage.');
       break;
     case 'projects':
-      check(Infinity, '--fail-on-risk');
+      check(Infinity, '--fail-on-risk', '--details');
       result = await guard.projects(rest.length ? rest : ['.']);
       break;
     case 'watch':
-      check(0, '--apply', '--patch-only');
+      check(0, '--apply', '--patch-only', '--details');
       for (;;) {
         try {
-          print(await guard.doctor(options), json);
-          if (flags.includes('--apply')) print(await guard.update(options), json);
+          print(await guard.doctor(options), 'doctor');
+          if (flags.includes('--apply')) print(await guard.update(options), 'update');
         } catch (error) {
-          console.error(error.message);
+          console.error('Runtime Guard | ' + clean(error.message));
         }
         await delay(86400000);
       }
     default:
-      throw Error(help);
+      throw Error('Invalid arguments. Run guard --help for usage.');
   }
-  print(result, json);
+  print(result, cmd === 'globals' ? rest[0] : cmd);
   if (flags.includes('--fail-on-risk'))
     process.exitCode = require('../lib/policy').riskExitCode(result);
-  if (!json && result.to && process.platform !== 'win32')
-    console.log('Run nvm use default to switch this shell.');
 }
 main(process.argv.slice(2)).catch((error) => {
-  console.error(error.message);
+  console.error('Runtime Guard | ' + clean(error.message));
   process.exitCode = 1;
 });

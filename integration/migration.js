@@ -50,7 +50,12 @@ async function main() {
   const snapshot = await guard.snapshot();
   assert.equal(snapshot.version, from);
   assert.equal(snapshot.globals.semver, '7.8.6');
+  const preview = await guard.update({ dryRun: true });
+  assert.equal(preview.to, to);
+  assert.equal(preview.tools.find((tool) => tool.name === 'semver').state, 'Missing');
+  assert.equal((await guard.doctor()).find((i) => i.active).version, from);
   assert.equal((await guard.update()).to, to);
+  assert.equal((await guard.diff(to)).tools.find((tool) => tool.name === 'semver').state, 'Ready');
   const report = await guard.doctor();
   assert.equal(report.find((i) => i.active).globals.semver, '7.8.6');
   const tool = join(root, 'v' + to, win ? '' : 'lib', 'node_modules', 'semver', 'bin', 'semver.js');
