@@ -1,6 +1,6 @@
 # Library API
 
-From a source checkout, run `npm ci --ignore-scripts` and `npm pack --ignore-scripts`. In a separate Node.js 22+ project, install the local archive with `npm install --ignore-scripts /path/to/fabenejr-runtime-guard-0.4.0.tgz`.
+From a source checkout, run `npm ci --ignore-scripts` and `npm pack --ignore-scripts`. In a separate Node.js 22+ project, install the local archive with `npm install --ignore-scripts /path/to/fabenejr-runtime-guard-0.5.0.tgz`.
 
 ```js
 const { createGuard, loadData, plan, runtimes } = require('@fabenejr/runtime-guard');
@@ -26,6 +26,6 @@ Pass `{ home }` to createGuard to select a private state directory. The followin
 | `update(options)` | The previous and next versions on success, or the current release plan when no upgrade applies. |
 | `rollback()` | The versions before and after restoration. Requires the last target to remain the default. |
 
-Pass `{ dryRun: true }` to update to inspect the planned version and tools without changing installations. Use `{ patchOnly: true }` on doctor, audit or update to stay within a minor. The plan function uses the host OS and architecture by default. It returns version, status, issues, security and an optional target. Treat human-readable messages as display values. The CLI implements exit codes separately.
+Before the first snapshot, a preview uses the installed tools and returns needsSnapshot when a list must be saved. Pass `{ dryRun: true }` to update to inspect the planned version and tools without changing installations. Use `{ patchOnly: true }` on doctor, audit or update to stay within a minor. The plan function uses the host OS and architecture by default. It returns version, status, issues, security and an optional target. Treat human-readable messages as display values. The CLI implements exit codes separately.
 
 State files live in `~/.node-guard` by default. Avoid concurrent NVM commands. If an interrupted operation leaves guard.lock, confirm there is no active writer before removing that file.

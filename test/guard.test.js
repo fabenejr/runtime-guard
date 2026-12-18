@@ -87,6 +87,16 @@ function setup(t) {
   };
   return { home, calls, adapter, g: createGuard({ home, adapter, fetchData: data }) };
 }
+test('first preview uses installed tools without authorizing migration', async (t) => {
+  const { home, g, calls } = setup(t);
+  const preview = await g.update({ ...opts, dryRun: true, patchOnly: true });
+  assert.equal(preview.to, '24.9.2');
+  assert.equal(preview.needsSnapshot, true);
+  assert.equal(preview.tools[0].name, 'neon');
+  assert.deepEqual(fs.readdirSync(home), []);
+  await assert.rejects(g.update(opts), /snapshot/);
+  assert.deepEqual(calls, []);
+});
 test('preview leaves the default, files and packages untouched', async (t) => {
   const { home, g, calls, adapter } = setup(t);
   await g.snapshot();

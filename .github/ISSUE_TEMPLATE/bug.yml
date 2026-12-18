@@ -1,0 +1,28 @@
+name: Bug report
+description: Report unexpected CLI or library behavior
+title: "bug: "
+body:
+  - type: markdown
+    attributes:
+      value: "For sensitive reports, use [private vulnerability reporting](https://github.com/fabenejr/runtime-guard/security/advisories/new). Remove credentials, personal paths and internal package names."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include OS, architecture, Node version, version manager and Runtime Guard version.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Use a minimal example and include the exact command.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior
+      description: Include the exit code and sanitized output.
+    validations:
+      required: true

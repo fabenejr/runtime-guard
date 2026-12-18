@@ -22,14 +22,15 @@ async function main(args) {
       ),
     });
   const help = view().help();
-  if (args.includes('--help') || args.includes('-h')) return console.log(help);
-  if (args[0] === '--version') return console.log(require('../package.json').version);
+  if (args.includes('--help') || args.includes('-h') || args[0] === 'help')
+    return console.log(help);
+  if (['--version', '-v'].includes(args[0])) return console.log(require('../package.json').version);
   const guard = createGuard();
   const flags = args.filter((a) => a.startsWith('-') && a !== '--no-color');
-  const [cmd = 'doctor', ...rest] = args.filter((a) => !a.startsWith('-'));
+  const [cmd = 'audit', ...rest] = args.filter((a) => !a.startsWith('-'));
   const options = {
     patchOnly: flags.includes('--patch-only'),
-    dryRun: flags.includes('--dry-run'),
+    dryRun: cmd === 'plan' || flags.includes('--dry-run'),
   };
   const json = flags.includes('--json');
   function print(data, command = cmd) {
@@ -50,6 +51,7 @@ async function main(args) {
       check(0, '--patch-only', '--fail-on-risk', '--details');
       result = await guard[cmd](options);
       break;
+    case 'plan':
     case 'update':
       check(0, '--patch-only', '--dry-run');
       result = await guard.update(options);
