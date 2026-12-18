@@ -16,21 +16,26 @@ Check four runtimes in one command. Bring your pinned npm tools to the next Node
 
 </div>
 
----
+![Runtime Guard audit showing the default Node version, pending security releases, missing npm and other runtime updates](docs/images/audit.png)
 
-A Node security release just landed. Which installations missed it? Which projects still pin an older release? Will the next Node switch leave your team without the TypeScript CLI?
+The default Node installation above is two security releases behind. Another version is missing npm. Two older installations match eight advisories each. One command shows what needs attention before you switch projects.
 
-Runtime Guard turns those questions into a repeatable workflow that runs on a developer laptop or a CI runner.
+## Where Runtime Guard fits alongside NVM
 
-| For | What changes |
-| --- | --- |
-| Developers | Capture the exact versions of global tools, migrate them to the next Node release and switch back if a project breaks. |
-| Platform teams | Give developers the same commands across three operating systems. Check project pins before a rollout and export JSON for internal reporting. |
-| Security teams | Match Node advisories to the host OS, flag overdue security releases and catch end-of-life runtimes in CI. |
+NVM manages Node versions. Runtime Guard adds a repeatable check before and after a switch.
+
+| When you need to… | Run | What you learn |
+| --- | --- | --- |
+| Start the day | `guard audit` | Which installations missed security releases and which other runtimes have newer patches. |
+| Investigate an alert | `guard doctor --details` | Advisory IDs, severity and support dates for each installed Node version. |
+| Open an older project | `guard projects ../api ../worker` | Which exact .nvmrc pins need review, without running either project. |
+| Find a missing CLI | `guard globals diff 24.22.0` | Which saved tools are missing, linked, already present or at a conflicting version. |
+| Plan a rollout | `guard update --dry-run` | Which Node release and exact tool versions the update would install. |
+| Recover after a failed project test | `guard rollback` | Restore the previous default while keeping the new installation available for inspection. |
 
 ## Run your first audit
 
-Start with Git, Node.js 22 or newer, npm and internet access. This read-only check works without NVM, an account or a background service.
+Start with Git, Node.js 22 or newer, npm and internet access. The audit works without NVM and leaves installed runtimes unchanged.
 
 ```sh
 git clone https://github.com/fabenejr/runtime-guard.git
@@ -39,44 +44,80 @@ npm ci --ignore-scripts
 node bin/guard.js audit
 ```
 
-Example output from a workstation with one managed Node installation
+The screenshots use `guard` as shorthand for `node bin/guard.js`. To use the shorter command from any directory, set up a session shortcut from the checkout.
 
-```text
-Node.js | nvm-windows | * default
-* Node.js 24.22.2 | Update available -> 24.24.0
-  npm present | typescript@6.0.3
-  Pending security releases: v24.24.0, v24.22.3
-  Python 3.14.7 | Update available -> 3.14.11
-  Go 1.27.4 | Update available -> 1.27.5
-  Java | Not found on PATH
+<details>
+<summary>PowerShell, Bash and Zsh shortcuts</summary>
+
+PowerShell
+
+```powershell
+$guardEntry = (Resolve-Path ./bin/guard.js).Path
+function guard { node $guardEntry @args }
 ```
 
-This machine has missed two Node security releases. Python and Go have newer patches in their current release lines. The audit leaves all installations unchanged.
+Bash or Zsh
+
+```sh
+guard_entry="$PWD/bin/guard.js"
+guard() { node "$guard_entry" "$@"; }
+```
+
+The shortcut points to the checkout so it stays available when NVM changes your default.
+
+</details>
+
+Use `--details` for individual advisories, `--no-color` for plain output or `--json` for scripts. Narrow terminals automatically stack long rows. Colors follow your terminal theme.
 
 ## Upgrade Node and keep your tools
 
-**1. Capture the tools you rely on.** From the checkout, inspect the default and save its global packages.
+### 1. Capture a working setup
+
+Run this once on a known-good default. Refresh the snapshot after you deliberately change your tools.
 
 ```sh
-node bin/guard.js doctor
 node bin/guard.js globals snapshot
 ```
 
-Review `~/.node-guard/globals.json`. The snapshot excludes npm, Corepack and Runtime Guard. Use `globals snapshot --force` to refresh an existing list after changing your tools.
+![Snapshot of three global tools with exact versions, including TypeScript and its language server](docs/images/snapshot.png)
+
+Review `~/.node-guard/globals.json`. The snapshot excludes npm, Corepack and Runtime Guard. Use `globals snapshot --force` to replace it.
 
 > [!WARNING]
 > Only migrate trusted public npm packages. A snapshot stores names and exact versions without recording provenance. Internal names could resolve to unrelated public packages. Links and version conflicts block migration.
 
-**2. Choose your update policy.** Preview with `doctor` and apply with `update`. Runtime Guard checks the target for known advisories, installs missing tools and checks their launchers before switching the default.
+### 2. Check why a command went missing
+
+If `tsc` disappears after a switch, compare the affected installation with your snapshot. Replace the example version with one from your inventory.
+
+```sh
+node bin/guard.js globals diff 24.22.0
+```
+
+![Read-only comparison showing three missing tools on Node 24.22.0](docs/images/compare.png)
+
+The comparison is read-only. To restore missing tools on an installation you intend to keep, use `globals sync X.Y.Z`. This leaves extra packages and the default version in place. If the installation has outstanding security releases, consider upgrading first.
+
+### 3. Preview the upgrade
+
+```sh
+node bin/guard.js update --dry-run
+```
+
+![Upgrade preview from Node 24.22.2 to 24.24.0 with three pinned tools to install and no changes applied](docs/images/preview.png)
+
+A preview checks the release policy and package lists without downloading the Node archive, installing tools or changing the default. The real update checks live data again, verifies the runtime and checks tool launchers before switching. Review conflicts before proceeding.
 
 | Policy | Preview | Apply |
 | --- | --- | --- |
-| Stable LTS within the current major | `node bin/guard.js doctor` | `node bin/guard.js update` |
-| Keep the current minor too | `node bin/guard.js doctor --patch-only` | `node bin/guard.js update --patch-only` |
+| Stable LTS in this major | `guard update --dry-run` | `guard update` |
+| Stay on this minor | `guard update --dry-run --patch-only` | `guard update --patch-only` |
 
 Patch-only mode can leave security fixes pending. Major upgrades always require a separate decision.
 
-**3. Validate your project.** On macOS and Linux, run `nvm use default` in the current shell. Check `node -v`, exercise your tools and run the project's tests. If your workflow breaks, stop any active monitor and run the following command.
+### 4. Validate your project
+
+On macOS and Linux, run `nvm use default` in the current shell. Check `node -v`, exercise your tools and run the project's tests. If your workflow breaks, stop any active monitor and run the following command.
 
 ```sh
 node bin/guard.js rollback
