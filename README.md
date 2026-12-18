@@ -35,7 +35,47 @@ NVM manages Node versions. Runtime Guard adds a repeatable check before and afte
 
 ## Run your first audit
 
-Start with Git, Node.js 22 or newer, npm and internet access. The audit works without NVM and leaves installed runtimes unchanged.
+With Node.js 22+, npm and Git, run this command from a trusted directory. It downloads the tagged GitHub release into the npm cache and runs a read-only audit. No checkout, global install or NVM setup is required.
+
+```sh
+npx --yes --ignore-scripts fabenejr/runtime-guard#v0.5.0 audit
+```
+
+The package is distributed through GitHub. The short command uses the GitHub owner and repository. It requires internet access for both the initial download and release metadata.
+
+## Install once for daily use
+
+Install the [release archive](https://github.com/fabenejr/runtime-guard/releases/tag/v0.5.0) into its own directory to keep the CLI available across Node switches. This option works without Git. The commands below add the launcher to PATH for the current session. To keep the shortcut, add only the PATH line to your shell profile.
+
+**PowerShell**
+
+```powershell
+npm install --ignore-scripts --prefix "$HOME/.runtime-guard" https://github.com/fabenejr/runtime-guard/releases/download/v0.5.0/fabenejr-runtime-guard-0.5.0.tgz
+$env:Path = "$HOME/.runtime-guard/node_modules/.bin;$env:Path"
+guard -v
+```
+
+**Bash or Zsh**
+
+```sh
+npm install --ignore-scripts --prefix "$HOME/.runtime-guard" https://github.com/fabenejr/runtime-guard/releases/download/v0.5.0/fabenejr-runtime-guard-0.5.0.tgz
+export PATH="$HOME/.runtime-guard/node_modules/.bin:$PATH"
+guard -v
+```
+
+If PowerShell blocks npm scripts, use `npm.cmd` and `guard.cmd`. Check `guard -v` for version 0.5.0 before continuing.
+
+| First commands | Result |
+| --- | --- |
+| `guard` | Audit Node, Python, Go and Java. Same as `guard audit`. |
+| `guard plan` | Preview a managed Node update, even before saving tools. |
+| `guard plan --patch-only` | Keep the current minor in the preview. |
+| `guard help` | Show the command guide. |
+
+A first preview reads the current global tools without saving a snapshot. Review them before allowing a migration. The update still requires a saved list when global tools are present.
+
+<details>
+<summary>Run from source instead</summary>
 
 ```sh
 git clone https://github.com/fabenejr/runtime-guard.git
@@ -44,26 +84,7 @@ npm ci --ignore-scripts
 node bin/guard.js audit
 ```
 
-The screenshots use `guard` as shorthand for `node bin/guard.js`. To use the shorter command from any directory, set up a session shortcut from the checkout.
-
-<details>
-<summary>PowerShell, Bash and Zsh shortcuts</summary>
-
-PowerShell
-
-```powershell
-$guardEntry = (Resolve-Path ./bin/guard.js).Path
-function guard { node $guardEntry @args }
-```
-
-Bash or Zsh
-
-```sh
-guard_entry="$PWD/bin/guard.js"
-guard() { node "$guard_entry" "$@"; }
-```
-
-The shortcut points to the checkout so it stays available when NVM changes your default.
+Replace `guard` with `node bin/guard.js` in the examples when running from the checkout.
 
 </details>
 
@@ -73,15 +94,15 @@ Use `--details` for individual advisories, `--no-color` for plain output or `--j
 
 ### 1. Capture a working setup
 
-Run this once on a known-good default. Refresh the snapshot after you deliberately change your tools.
+Run this once on a known-good default with a supported [version manager](#platform-support). Refresh the snapshot after you deliberately change your tools.
 
 ```sh
-node bin/guard.js globals snapshot
+guard globals snapshot
 ```
 
 ![Snapshot of three global tools with exact versions, including TypeScript and its language server](docs/images/snapshot.png)
 
-Review `~/.node-guard/globals.json`. The snapshot excludes npm, Corepack and Runtime Guard. Use `globals snapshot --force` to replace it.
+Review `~/.node-guard/globals.json`. This state directory is separate from the CLI installation. The snapshot excludes npm, Corepack and Runtime Guard. Use `globals snapshot --force` to replace it.
 
 > [!WARNING]
 > Only migrate trusted public npm packages. A snapshot stores names and exact versions without recording provenance. Internal names could resolve to unrelated public packages. Links and version conflicts block migration.
@@ -91,7 +112,7 @@ Review `~/.node-guard/globals.json`. The snapshot excludes npm, Corepack and Run
 If `tsc` disappears after a switch, compare the affected installation with your snapshot. Replace the example version with one from your inventory.
 
 ```sh
-node bin/guard.js globals diff 24.22.0
+guard globals diff 24.22.0
 ```
 
 ![Read-only comparison showing three missing tools on Node 24.22.0](docs/images/compare.png)
@@ -101,7 +122,7 @@ The comparison is read-only. To restore missing tools on an installation you int
 ### 3. Preview the upgrade
 
 ```sh
-node bin/guard.js update --dry-run
+guard update --dry-run
 ```
 
 ![Upgrade preview from Node 24.22.2 to 24.24.0 with three pinned tools to install and no changes applied](docs/images/preview.png)
@@ -120,7 +141,7 @@ Patch-only mode can leave security fixes pending. Major upgrades always require 
 On macOS and Linux, run `nvm use default` in the current shell. Check `node -v`, exercise your tools and run the project's tests. If your workflow breaks, stop any active monitor and run the following command.
 
 ```sh
-node bin/guard.js rollback
+guard rollback
 ```
 
 On macOS and Linux, run `nvm use default` again. Rollback restores the previous default from the last successful switch. Installed versions and project files stay in place.
@@ -145,7 +166,7 @@ On Unix, Runtime Guard reads `NVM_DIR` or `~/.nvm`. It preserves floating aliase
 Check specific project pins from the Runtime Guard checkout. Each directory must contain a `.nvmrc`. The command reads these files without executing project code.
 
 ```sh
-node bin/guard.js projects ../api ../worker --fail-on-risk --json
+guard projects ../api ../worker --fail-on-risk --json
 ```
 
 | Exit code with `--fail-on-risk` | Meaning |
