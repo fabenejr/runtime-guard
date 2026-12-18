@@ -1,9 +1,9 @@
 # Library API
 
-From a source checkout, run `npm ci --ignore-scripts` and `npm pack --ignore-scripts`. In a separate Node.js 22+ project, install the local archive with `npm install --ignore-scripts /path/to/fabenejr-runtime-guard-0.5.0.tgz`.
+Install the library in a Node.js 22+ project with `npm install --ignore-scripts @fabenejr/runtime-guard`.
 
 ```js
-const { createGuard, loadData, plan, runtimes } = require('@fabenejr/runtime-guard');
+const { createGuard, loadData, plan } = require('@fabenejr/runtime-guard');
 
 async function inspect() {
   const guard = createGuard();
