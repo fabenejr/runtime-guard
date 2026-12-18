@@ -1,6 +1,6 @@
 {
   "name": "@fabenejr/runtime-guard",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Check runtime support and security releases, migrate global tools and roll back Node upgrades on Windows, macOS and Linux.",
   "main": "lib/index.js",
   "bin": {
@@ -27,5 +27,18 @@
   },
   "bugs": {
     "url": "https://github.com/fabenejr/runtime-guard/issues"
-  }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "homepage": "https://github.com/fabenejr/runtime-guard#readme",
+  "keywords": [
+    "nodejs",
+    "nvm",
+    "cli",
+    "runtime",
+    "security",
+    "global-packages"
+  ]
 }

@@ -4,149 +4,135 @@
 
 **Patch Node.js without rebuilding your developer toolchain.**
 
-Check four runtimes in one command. Bring your pinned npm tools to the next Node release. Keep the previous version ready for rollback.
+Find missed security releases, preview your next Node upgrade and bring your global npm tools along.
 
+[![npm version](https://img.shields.io/npm/v/%40fabenejr%2Fruntime-guard?color=0f766e)](https://www.npmjs.com/package/@fabenejr/runtime-guard)
 [![Tests](https://github.com/fabenejr/runtime-guard/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/fabenejr/runtime-guard/actions/workflows/test.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
-![Node.js 22 or newer](https://img.shields.io/badge/Node.js-22%2B-33834c)
+[![MIT license](https://img.shields.io/badge/license-MIT-2563eb)](https://github.com/fabenejr/runtime-guard/blob/main/LICENSE)
 
-**Windows · macOS · Linux**
+**Windows · macOS · Linux** &nbsp; | &nbsp; **Node.js 22+**
 
-[First audit](#run-your-first-audit) · [Upgrade Node](#upgrade-node-and-keep-your-tools) · [Use in CI](#use-in-ci) · [Platform support](#platform-support)
+[Install](#install-for-daily-use) · [Upgrade Node](#upgrade-node-and-keep-your-tools) · [Platform support](#platform-support) · [CI](#use-in-ci) · [Library API](https://github.com/fabenejr/runtime-guard/blob/main/docs/api.md)
 
 </div>
 
-![Runtime Guard audit showing the default Node version, pending security releases, missing npm and other runtime updates](docs/images/audit.png)
-
-The default Node installation above is two security releases behind. Another version is missing npm. Two older installations match eight advisories each. One command shows what needs attention before you switch projects.
-
-## Where Runtime Guard fits alongside NVM
-
-NVM manages Node versions. Runtime Guard adds a repeatable check before and after a switch.
-
-| When you need to… | Run | What you learn |
-| --- | --- | --- |
-| Start the day | `guard audit` | Which installations missed security releases and which other runtimes have newer patches. |
-| Investigate an alert | `guard doctor --details` | Advisory IDs, severity and support dates for each installed Node version. |
-| Open an older project | `guard projects ../api ../worker` | Which exact .nvmrc pins need review, without running either project. |
-| Find a missing CLI | `guard globals diff 24.22.0` | Which saved tools are missing, linked, already present or at a conflicting version. |
-| Plan a rollout | `guard update --dry-run` | Which Node release and exact tool versions the update would install. |
-| Recover after a failed project test | `guard rollback` | Restore the previous default while keeping the new installation available for inspection. |
-
 ## Run your first audit
 
-With Node.js 22+, npm and Git, run this command from a trusted directory. It downloads the tagged GitHub release into the npm cache and runs a read-only audit. No checkout, global install or NVM setup is required.
+Run this from a trusted directory with Node.js 22+, npm and internet access. No Git checkout, global installation or NVM setup is required.
 
 ```sh
-npx --yes --ignore-scripts fabenejr/runtime-guard#v0.5.0 audit
+npx --yes --ignore-scripts @fabenejr/runtime-guard audit
 ```
 
-The package is distributed through GitHub. The short command uses the GitHub owner and repository. It requires internet access for both the initial download and release metadata.
+![Terminal audit showing two pending Node security releases, a missing npm installation and available Python and Go patches](https://raw.githubusercontent.com/fabenejr/runtime-guard/v0.5.0/docs/images/audit.png)
 
-## Install once for daily use
+In this example, the default Node version has missed two security releases. Another installation is missing npm, and two older versions each match eight advisories. The audit leaves your runtimes unchanged.
 
-Install the [release archive](https://github.com/fabenejr/runtime-guard/releases/tag/v0.5.0) into its own directory to keep the CLI available across Node switches. This option works without Git. The commands below add the launcher to PATH for the current session. To keep the shortcut, add only the PATH line to your shell profile.
+**Node.js** gets host-specific advisory checks, release checks and managed upgrades. **Python, Go and Java** get read-only version checks. Coverage depends on the runtime and vendor.
+
+## Install for daily use
+
+The npm package is `@fabenejr/runtime-guard`. Its executable is `guard`.
+
+```sh
+npm install --global --ignore-scripts @fabenejr/runtime-guard
+guard -v
+guard help
+```
+
+**Switch Node versions with NVM?** A global install can disappear from PATH after a switch. Use the dedicated directory below instead, or keep using `npx`. Runtime Guard skips itself when migrating global tools.
+
+<details>
+<summary>Keep the CLI available across Node switches</summary>
+
+Install outside the version manager. The PATH change lasts for the current session. Add only the PATH line to your shell profile to keep it.
 
 **PowerShell**
 
 ```powershell
-npm install --ignore-scripts --prefix "$HOME/.runtime-guard" https://github.com/fabenejr/runtime-guard/releases/download/v0.5.0/fabenejr-runtime-guard-0.5.0.tgz
+npm install --ignore-scripts --prefix "$HOME/.runtime-guard" @fabenejr/runtime-guard
 $env:Path = "$HOME/.runtime-guard/node_modules/.bin;$env:Path"
 guard -v
 ```
 
+If PowerShell blocks script launchers, use `npm.cmd` and `guard.cmd`.
+
 **Bash or Zsh**
 
 ```sh
-npm install --ignore-scripts --prefix "$HOME/.runtime-guard" https://github.com/fabenejr/runtime-guard/releases/download/v0.5.0/fabenejr-runtime-guard-0.5.0.tgz
+npm install --ignore-scripts --prefix "$HOME/.runtime-guard" @fabenejr/runtime-guard
 export PATH="$HOME/.runtime-guard/node_modules/.bin:$PATH"
 guard -v
 ```
 
-If PowerShell blocks npm scripts, use `npm.cmd` and `guard.cmd`. Check `guard -v` for version 0.5.0 before continuing.
-
-| First commands | Result |
-| --- | --- |
-| `guard` | Audit Node, Python, Go and Java. Same as `guard audit`. |
-| `guard plan` | Preview a managed Node update, even before saving tools. |
-| `guard plan --patch-only` | Keep the current minor in the preview. |
-| `guard help` | Show the command guide. |
-
-A first preview reads the current global tools without saving a snapshot. Review them before allowing a migration. The update still requires a saved list when global tools are present.
-
-<details>
-<summary>Run from source instead</summary>
-
-```sh
-git clone https://github.com/fabenejr/runtime-guard.git
-cd runtime-guard
-npm ci --ignore-scripts
-node bin/guard.js audit
-```
-
-Replace `guard` with `node bin/guard.js` in the examples when running from the checkout.
-
 </details>
 
-Use `--details` for individual advisories, `--no-color` for plain output or `--json` for scripts. Narrow terminals automatically stack long rows. Colors follow your terminal theme.
+## Where Runtime Guard fits alongside NVM
+
+NVM manages Node versions. Runtime Guard helps you decide what to update, check which tools will carry over and recover if a project breaks.
+
+| When you need to… | Run |
+| --- | --- |
+| Check all four runtimes | `guard` |
+| See Node advisory IDs, severity and support dates | `guard doctor --details` |
+| Check exact `.nvmrc` pins without executing project code | `guard projects ../api ../worker` |
+| Preview the next Node release and tool migration | `guard plan` |
+| Compare an installed version with your saved tools | `guard globals diff 24.22.0` |
+| Restore missing tools on an installed version | `guard globals sync 24.22.0` |
+| Restore the previous default | `guard rollback` |
+
+Add `--json` for scripts or `--no-color` for plain text. For one-off use, replace `guard` with `npx --yes --ignore-scripts @fabenejr/runtime-guard`. For example, `npx --yes --ignore-scripts @fabenejr/runtime-guard plan`.
 
 ## Upgrade Node and keep your tools
 
-### 1. Capture a working setup
+These steps require a [supported version manager](#platform-support). The examples use versions from the screenshots. Substitute versions from your own inventory.
 
-Run this once on a known-good default with a supported [version manager](#platform-support). Refresh the snapshot after you deliberately change your tools.
+### 1. Preview before you change anything
+
+```sh
+guard plan
+```
+
+Before the first snapshot, the preview reads the default installation's tools. After you save a snapshot, it uses the pinned list. A preview checks release metadata and tool versions without downloading the Node archive, installing packages or switching the default.
+
+![Upgrade preview from Node 24.22.2 to 24.24.0 showing three pinned tools to install](https://raw.githubusercontent.com/fabenejr/runtime-guard/v0.5.0/docs/images/preview.png)
+
+### 2. Save a working setup
 
 ```sh
 guard globals snapshot
 ```
 
-![Snapshot of three global tools with exact versions, including TypeScript and its language server](docs/images/snapshot.png)
+![Saved versions of Neon, TypeScript and TypeScript Language Server](https://raw.githubusercontent.com/fabenejr/runtime-guard/v0.5.0/docs/images/snapshot.png)
 
-Review `~/.node-guard/globals.json`. This state directory is separate from the CLI installation. The snapshot excludes npm, Corepack and Runtime Guard. Use `globals snapshot --force` to replace it.
+Review `~/.node-guard/globals.json` before updating. The snapshot excludes npm, Corepack and Runtime Guard. Refresh it with `guard globals snapshot --force` only after intentional changes.
 
-> [!WARNING]
-> Only migrate trusted public npm packages. A snapshot stores names and exact versions without recording provenance. Internal names could resolve to unrelated public packages. Links and version conflicts block migration.
+> **Use trusted public npm packages only.** Snapshots record names and versions without tracking provenance. An internal name could resolve to an unrelated public package. Links and version conflicts block migration.
 
-### 2. Check why a command went missing
+### 3. Apply the policy you reviewed
 
-If `tsc` disappears after a switch, compare the affected installation with your snapshot. Replace the example version with one from your inventory.
+| Policy | Preview | Apply |
+| --- | --- | --- |
+| Stable LTS within the current major | `guard plan` | `guard update` |
+| Keep the current minor | `guard plan --patch-only` | `guard update --patch-only` |
+
+`guard plan` is shorthand for `guard update --dry-run`. The real update checks live data again, verifies the runtime and checks tool launchers before switching. Patch-only mode can leave security fixes pending. Major upgrades require a separate decision.
+
+### 4. Test your project and roll back if needed
+
+On macOS and Linux, run `nvm use default` to refresh the current shell. Check `node -v`, run your CLI tools and test the project. To undo the last successful switch, stop any active monitor and run `guard rollback`. On Unix, run `nvm use default` again. Both installations and your project files stay in place.
+
+### Troubleshoot a missing CLI
+
+If `tsc` disappears after switching versions, compare that installation with the snapshot.
 
 ```sh
 guard globals diff 24.22.0
 ```
 
-![Read-only comparison showing three missing tools on Node 24.22.0](docs/images/compare.png)
+![Read-only comparison showing three missing tools on Node 24.22.0](https://raw.githubusercontent.com/fabenejr/runtime-guard/v0.5.0/docs/images/compare.png)
 
-The comparison is read-only. To restore missing tools on an installation you intend to keep, use `globals sync X.Y.Z`. This leaves extra packages and the default version in place. If the installation has outstanding security releases, consider upgrading first.
-
-### 3. Preview the upgrade
-
-```sh
-guard update --dry-run
-```
-
-![Upgrade preview from Node 24.22.2 to 24.24.0 with three pinned tools to install and no changes applied](docs/images/preview.png)
-
-A preview checks the release policy and package lists without downloading the Node archive, installing tools or changing the default. The real update checks live data again, verifies the runtime and checks tool launchers before switching. Review conflicts before proceeding.
-
-| Policy | Preview | Apply |
-| --- | --- | --- |
-| Stable LTS in this major | `guard update --dry-run` | `guard update` |
-| Stay on this minor | `guard update --dry-run --patch-only` | `guard update --patch-only` |
-
-Patch-only mode can leave security fixes pending. Major upgrades always require a separate decision.
-
-### 4. Validate your project
-
-On macOS and Linux, run `nvm use default` in the current shell. Check `node -v`, exercise your tools and run the project's tests. If your workflow breaks, stop any active monitor and run the following command.
-
-```sh
-guard rollback
-```
-
-On macOS and Linux, run `nvm use default` again. Rollback restores the previous default from the last successful switch. Installed versions and project files stay in place.
-
-**Tested end to end.** Our [integration run](https://github.com/fabenejr/runtime-guard/actions/runs/50151547653) upgraded Node 24.23.0 to 24.24.0, migrated and executed semver 7.8.6, then restored the previous default on Windows, macOS and Linux. The test uses a fixed release decision and real Node binaries.
+Use `guard globals sync X.Y.Z` to restore missing tools without switching the default. The command preserves extra packages. If the installation has outstanding security releases, consider upgrading first.
 
 ## Platform support
 
@@ -177,7 +163,7 @@ guard projects ../api ../worker --fail-on-risk --json
 
 Use `doctor --fail-on-risk` for all managed Node installations, including older versions kept for rollback. Use `audit --fail-on-risk` to include runtime lifecycle checks. Missing optional runtimes and unsupported Java vendors are reported without failing the build. Review JSON for coverage.
 
-## More workflows
+## Monitor and export
 
 | Command after `guard` | Purpose |
 | --- | --- |
@@ -187,6 +173,10 @@ Use `doctor --fail-on-risk` for all managed Node installations, including older 
 | `watch` | Check Node now and every 24 hours while the terminal stays open. |
 | `watch --apply` | Allow the monitor to update the Node default. Stop with Ctrl+C. |
 
+## Use as a library
+
+Install locally in your project with `npm install @fabenejr/runtime-guard`. The [API guide](https://github.com/fabenejr/runtime-guard/blob/main/docs/api.md) covers the CommonJS exports, read-only checks and managed updates.
+
 ## Trust and limitations
 
 - **Coverage.** Node checks combine the [release index](https://nodejs.org/dist/index.json), [support calendar](https://github.com/nodejs/Release/blob/main/schedule.json) and [Security Working Group advisories](https://github.com/nodejs/security-wg/blob/main/vuln/core/index.json). Advisories can lag behind releases. Python, Go and Temurin checks use [endoflife.date](https://endoflife.date/) for release data. Audit dependencies separately.
@@ -194,4 +184,4 @@ Use `doctor --fail-on-risk` for all managed Node installations, including older 
 - **Verification.** Unix installs verify official archive hashes before extraction. Existing Unix binaries are compared with a freshly verified extraction. Windows checks `node.exe` after NVM installs it. SHA-256 checksums come from the same HTTPS origin and do not provide independent signature verification.
 - **Migration.** npm lifecycle scripts are disabled. Transitive dependencies may vary and native tools may require manual setup. Test your toolchain before enabling unattended updates. Partial installations can remain after a failure.
 
-[Library API](docs/api.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/fabenejr/runtime-guard/issues/new) · [Disclose a vulnerability privately](SECURITY.md)
+[Library API](https://github.com/fabenejr/runtime-guard/blob/main/docs/api.md) · [Contribute](https://github.com/fabenejr/runtime-guard/blob/main/CONTRIBUTING.md) · [Report a bug](https://github.com/fabenejr/runtime-guard/issues/new/choose) · [Disclose a vulnerability privately](https://github.com/fabenejr/runtime-guard/blob/main/SECURITY.md)
