@@ -87,6 +87,33 @@ function setup(t) {
   };
   return { home, calls, adapter, g: createGuard({ home, adapter, fetchData: data }) };
 }
+test('preview leaves the default, files and packages untouched', async (t) => {
+  const { home, g, calls, adapter } = setup(t);
+  await g.snapshot();
+  const before = fs.readdirSync(home);
+  const preview = await g.update({ ...opts, dryRun: true });
+  assert.equal(preview.to, to);
+  assert.equal(preview.tools[0].state, 'Missing');
+  assert.equal((await g.diff()).tools[0].state, 'Ready');
+  assert.deepEqual(calls, []);
+  assert.equal(adapter.current(), from);
+  assert.deepEqual(fs.readdirSync(home), before);
+});
+test('diff distinguishes a conflict from a missing package or an extra', async (t) => {
+  const { g, adapter } = setup(t);
+  await assert.rejects(g.diff(), /snapshot/);
+  await g.snapshot();
+  adapter.inventory = () =>
+    new Map([
+      ['neon', { version: '8.0.0' }],
+      ['other', { version: '1.0.0' }],
+    ]);
+  assert.deepEqual(
+    (await g.diff()).tools.map((t) => t.state),
+    ['Conflict', 'Extra'],
+  );
+  await assert.rejects(g.update({ ...opts, dryRun: true }), /Conflict/);
+});
 test('snapshots, migrates and rolls back', async (t) => {
   const { g, calls, adapter } = setup(t);
   await assert.rejects(g.update(opts), /snapshot/);
